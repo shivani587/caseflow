@@ -4,6 +4,7 @@ import com.caseflow.dto.task.TaskDto;
 import com.caseflow.entity.LegalCase;
 import com.caseflow.entity.Task;
 import com.caseflow.entity.User;
+import com.caseflow.entity.enums.PriorityLevel;
 import com.caseflow.entity.enums.TaskStatus;
 import com.caseflow.exception.AccessDeniedOperationException;
 import com.caseflow.exception.ResourceNotFoundException;
@@ -15,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -50,12 +52,13 @@ public class TaskService {
         User advocate = securityContextService.getCurrentAdvocate();
         LegalCase legalCase = legalCaseService.getAuthorizedCase(dto.getCaseId());
 
+        PriorityLevel autoPriority = calculateSmartTaskPriority(dto.getDueDate(), legalCase);
         Task task = Task.builder()
                 .legalCase(legalCase)
                 .assignedAdvocate(advocate)
                 .title(dto.getTitle().trim())
                 .description(dto.getDescription())
-                .priority(dto.getPriority())
+                .priority(autoPriority)
                 .status(dto.getStatus() != null ? dto.getStatus() : TaskStatus.PENDING)
                 .dueDate(dto.getDueDate())
                 .overdueAlertSent(false)
@@ -76,9 +79,9 @@ public class TaskService {
 
         task.setTitle(dto.getTitle().trim());
         task.setDescription(dto.getDescription());
-        task.setPriority(dto.getPriority());
-        task.setStatus(dto.getStatus());
         task.setDueDate(dto.getDueDate());
+        task.setPriority(calculateSmartTaskPriority(dto.getDueDate(), task.getLegalCase()));
+        task.setStatus(dto.getStatus());
         if (dto.getStatus() == TaskStatus.COMPLETED && task.getCompletedAt() == null) {
             task.setCompletedAt(LocalDateTime.now());
         } else if (dto.getStatus() != TaskStatus.COMPLETED) {
@@ -100,8 +103,32 @@ public class TaskService {
         taskRepository.delete(task);
     }
 
+    public PriorityLevel calculateSmartTaskPriority(LocalDate dueDate, LegalCase legalCase) {
+        if (dueDate == null) return PriorityLevel.MEDIUM;
+        long daysUntilDue = ChronoUnit.DAYS.between(LocalDate.now(), dueDate);
+        if (daysUntilDue <= 2) {
+            return PriorityLevel.URGENT;
+        }
+        if (legalCase != null && legalCase.getNextDeadline() != null) {
+            long daysUntilCaseDeadline = ChronoUnit.DAYS.between(LocalDate.now(), legalCase.getNextDeadline());
+            if (daysUntilCaseDeadline <= 3) {
+                return PriorityLevel.URGENT;
+            }
+        }
+        if (daysUntilDue <= 5) {
+            return PriorityLevel.HIGH;
+        }
+        if (daysUntilDue <= 12) {
+            return PriorityLevel.MEDIUM;
+        }
+        return PriorityLevel.LOW;
+    }
+
     public TaskDto toDto(Task t) {
         boolean overdue = t.getStatus() != TaskStatus.COMPLETED && t.getDueDate().isBefore(LocalDate.now());
+        PriorityLevel dynamicPriority = t.getStatus() == TaskStatus.COMPLETED
+                ? t.getPriority()
+                : calculateSmartTaskPriority(t.getDueDate(), t.getLegalCase());
         return TaskDto.builder()
                 .id(t.getId())
                 .caseId(t.getLegalCase().getId())
@@ -111,7 +138,7 @@ public class TaskService {
                 .assignedAdvocateName(t.getAssignedAdvocate().getFullName())
                 .title(t.getTitle())
                 .description(t.getDescription())
-                .priority(t.getPriority())
+                .priority(dynamicPriority)
                 .status(overdue ? TaskStatus.OVERDUE : t.getStatus())
                 .dueDate(t.getDueDate())
                 .overdue(overdue)

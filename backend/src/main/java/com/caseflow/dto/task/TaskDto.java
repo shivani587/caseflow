@@ -19,26 +19,25 @@ import java.time.LocalDateTime;
 public class TaskDto {
     private Long id;
 
-    @NotNull(message = "Case ID is required")
+    @NotNull
     private Long caseId;
+
     private String caseNumber;
     private String caseTitle;
-
     private Long assignedAdvocateId;
     private String assignedAdvocateName;
 
-    @NotBlank(message = "Task title is required")
+    @NotBlank
     private String title;
 
     private String description;
 
-    @NotNull(message = "Priority is required")
     private PriorityLevel priority;
 
-    @NotNull(message = "Status is required")
+    @NotNull
     private TaskStatus status;
 
-    @NotNull(message = "Due date is required")
+    @NotNull
     private LocalDate dueDate;
 
     private boolean overdue;

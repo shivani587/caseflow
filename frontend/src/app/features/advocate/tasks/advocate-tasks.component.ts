@@ -55,15 +55,10 @@ import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialo
               <input matInput formControlName="title">
             </mat-form-field>
 
-            <mat-form-field appearance="outline">
-              <mat-label>Priority Level</mat-label>
-              <mat-select formControlName="priority">
-                <mat-option value="LOW">LOW</mat-option>
-                <mat-option value="MEDIUM">MEDIUM</mat-option>
-                <mat-option value="HIGH">HIGH</mat-option>
-                <mat-option value="URGENT">URGENT</mat-option>
-              </mat-select>
-            </mat-form-field>
+            <div style="display: flex; align-items: center; background: #F0F5FC; border: 1px dashed var(--cf-muted-blue); border-radius: 8px; padding: 10px 14px; font-size: 12px; color: var(--cf-navy);">
+              <mat-icon style="margin-right: 8px; color: var(--cf-muted-blue);">auto_awesome</mat-icon>
+              <span><strong>Smart Auto-Priority:</strong> Automatically computed from Due Date &amp; Case Deadlines (&le;2d: URGENT, &le;5d: HIGH, &le;12d: MEDIUM, &gt;12d: LOW).</span>
+            </div>
 
             <mat-form-field appearance="outline">
               <mat-label>Status</mat-label>
