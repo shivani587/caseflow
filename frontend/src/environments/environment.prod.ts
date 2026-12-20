@@ -1,5 +1,5 @@
 export const environment = {
   production: true,
-  apiUrl: 'http://localhost:8080/api',
-  wsUrl: 'http://localhost:8080/ws'
+  apiUrl: 'https://caseflow-backend-zobm.onrender.com/api',
+  wsUrl: 'https://caseflow-backend-zodm.onrender.com/ws'
 };
