@@ -63,6 +63,12 @@ public class AdvocateController {
         return ResponseEntity.ok(clientService.updateClient(id, dto));
     }
 
+    @DeleteMapping("/clients/{id}")
+    public ResponseEntity<Void> deleteClient(@PathVariable Long id) {
+        clientService.deleteClient(id);
+        return ResponseEntity.noContent().build();
+    }
+
     // Cases
     @GetMapping("/cases")
     public ResponseEntity<List<LegalCaseDto>> getCases() {

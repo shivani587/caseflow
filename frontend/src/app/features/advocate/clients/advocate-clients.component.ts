@@ -111,7 +111,8 @@ import { ClientModel } from '../../../core/models/caseflow.models';
               <td style="max-width: 260px;">{{ c.address }}</td>
               <td><span class="cf-badge badge-blue">{{ c.assignedCasesCount }} Cases</span></td>
               <td>
-                <button mat-icon-button (click)="editClient(c)"><mat-icon>edit</mat-icon></button>
+                <button mat-icon-button (click)="editClient(c)" title="Edit client"><mat-icon>edit</mat-icon></button>
+                <button mat-icon-button color="warn" (click)="deleteClient(c)" title="Delete client"><mat-icon>delete_outline</mat-icon></button>
               </td>
             </tr>
           </tbody>
@@ -164,6 +165,22 @@ export class AdvocateClientsComponent implements OnInit {
     this.editingId = c.id || null;
     this.showForm = true;
     this.clientForm.patchValue(c);
+  }
+
+  deleteClient(c: ClientModel): void {
+    if (!c.id) return;
+    if ((c.assignedCasesCount || 0) > 0) {
+      this.snackBar.open(`Cannot delete ${c.fullName}: ${c.assignedCasesCount} case(s) assigned.`, 'Close', { duration: 4000 });
+      return;
+    }
+    if (!confirm(`Delete client "${c.fullName}" (${c.email})? This cannot be undone.`)) return;
+    this.advocateApi.deleteClient(c.id).subscribe({
+      next: () => {
+        this.snackBar.open(`Client "${c.fullName}" deleted`, 'Close', { duration: 3000 });
+        this.loadClients();
+      },
+      error: err => this.snackBar.open(err.error?.message || 'Error deleting client', 'Close', { duration: 4000 })
+    });
   }
 
   saveClient(): void {

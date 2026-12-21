@@ -39,6 +39,10 @@ export class AdvocateApiService {
     return this.http.put<ClientModel>(`${this.base}/clients/${id}`, client);
   }
 
+  deleteClient(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.base}/clients/${id}`);
+  }
+
   // Cases
   getCases(): Observable<LegalCaseModel[]> {
     return this.http.get<LegalCaseModel[]>(`${this.base}/cases`);

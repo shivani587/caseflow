@@ -122,6 +122,22 @@ public class ClientService {
         return toDto(clientRepository.save(client));
     }
 
+    @Transactional
+    @CacheEvict(value = "advocateDashboard", allEntries = true)
+    public void deleteClient(Long clientId) {
+        User advocate = securityContextService.getCurrentAdvocate();
+        Client client = clientRepository.findById(clientId)
+                .orElseThrow(() -> new ResourceNotFoundException("Client not found"));
+        if (!client.getAdvocate().getId().equals(advocate.getId())) {
+            throw new AccessDeniedOperationException("Access denied to this client profile");
+        }
+        int casesCount = legalCaseRepository.findByClientIdOrderByUpdatedAtDesc(clientId).size();
+        if (casesCount > 0) {
+            throw new BadRequestException("Cannot delete client with " + casesCount + " assigned case(s). Reassign or close them first.");
+        }
+        clientRepository.delete(client);
+    }
+
     public ClientDto toDto(Client c) {
         int casesCount = legalCaseRepository.findByClientIdOrderByUpdatedAtDesc(c.getId()).size();
         return ClientDto.builder()
